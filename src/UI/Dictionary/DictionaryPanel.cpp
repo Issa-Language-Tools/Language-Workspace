@@ -53,8 +53,8 @@ DictionaryPanel::DictionaryPanel(QWidget* parent) : QWidget(parent) {
   QVBoxLayout* outer = new QVBoxLayout(this);
   outer->setContentsMargins(0, 0, 0, 0);
 
-  QScrollArea* scroll = new QScrollArea();
-  Theme::scrollArea(scroll);
+  m_scroll = new QScrollArea();
+  Theme::scrollArea(m_scroll);
 
   QWidget* container = new QWidget();
   Theme::transparent(container);
@@ -63,8 +63,8 @@ DictionaryPanel::DictionaryPanel(QWidget* parent) : QWidget(parent) {
   m_cardsLayout->setContentsMargins(8, 8, 8, 8);
   m_cardsLayout->setSpacing(8);
 
-  scroll->setWidget(container);
-  outer->addWidget(scroll);
+  m_scroll->setWidget(container);
+  outer->addWidget(m_scroll);
 
   // Load the persisted card font size.
   QSettings settings(AppPaths::appDataDir() + "/config.ini", QSettings::IniFormat);
@@ -77,6 +77,10 @@ DictionaryPanel::DictionaryPanel(QWidget* parent) : QWidget(parent) {
 void DictionaryPanel::setResults(const QJsonArray& results) {
   m_results = results;
   render();
+}
+
+void DictionaryPanel::focus() {
+  m_scroll->setFocus();
 }
 
 void DictionaryPanel::increaseFont() {

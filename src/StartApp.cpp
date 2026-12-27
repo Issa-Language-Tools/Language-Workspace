@@ -1,3 +1,5 @@
+#include <functional>
+
 #include <qboxlayout.h>
 #include <qlogging.h>
 #include <qnamespace.h>
@@ -15,6 +17,7 @@
 #include <QSettings>
 #include <QShortcut>
 #include <QSplitter>
+#include <QTimer>
 #include <QWidget>
 
 #include <DockAreaWidget.h>
@@ -131,18 +134,21 @@ int main(int argc, char* argv[]) {
   navRow->setContentsMargins(4, 4, 4, 4);
   navRow->setSpacing(4);
 
-  auto addRailButton = [](const QString& glyph, const QString& tooltip, ads::CDockWidget* dock) {
+  auto addRailButton = [](const QString& glyph, const QString& tooltip, ads::CDockWidget* dock,
+                          std::function<void()> focusAction) {
     QPushButton* btn = new QPushButton(glyph);
     Theme::railButton(btn);
     btn->setCheckable(true);
     btn->setToolTip(tooltip);
     btn->setCursor(Qt::PointingHandCursor);
-    QObject::connect(btn, &QPushButton::clicked, dock, [dock, btn]() {
+    QObject::connect(btn, &QPushButton::clicked, dock, [dock, btn, focusAction]() {
       dock->toggleView(true);
       if (ads::CDockAreaWidget* area = dock->dockAreaWidget()) {
         area->setCurrentDockWidget(dock);
       }
       btn->setChecked(true);
+      // Focus the panel content after the dock widget is visible.
+      QTimer::singleShot(0, dock, [focusAction]() { focusAction(); });
     });
     QObject::connect(dock, &ads::CDockWidget::visibilityChanged, btn, [btn](bool visible) {
       btn->setChecked(visible);
@@ -150,9 +156,9 @@ int main(int argc, char* argv[]) {
     return btn;
   };
 
-  QPushButton* editorRailBtn = addRailButton("📝", "Editor", editorDock);
-  QPushButton* dictRailBtn = addRailButton("📖", "Dictionary", dictDock);
-  QPushButton* settingsRailBtn = addRailButton("⚙", "Settings", settingsDock);
+  QPushButton* editorRailBtn = addRailButton("📝", "Editor", editorDock, [editor]() { editor->focusEntry(); });
+  QPushButton* dictRailBtn = addRailButton("📖", "Dictionary", dictDock, [dictionaryPanel]() { dictionaryPanel->focus(); });
+  QPushButton* settingsRailBtn = addRailButton("⚙", "Settings", settingsDock, [settings]() { settings->focusSource(); });
   navRow->addWidget(editorRailBtn);
   navRow->addWidget(dictRailBtn);
   navRow->addWidget(settingsRailBtn);
@@ -222,8 +228,10 @@ int main(int argc, char* argv[]) {
     popup.exec();
   });
 
-  QObject::connect(settings, &Settings::defaultsChanged, &window, [editorArea, editorDock]() {
-    editorArea->setCurrentDockWidget(editorDock);
+  QObject::connect(settings, &Settings::defaultsChanged, &window, [editorDock]() {
+    if (ads::CDockAreaWidget* area = editorDock->dockAreaWidget()) {
+      area->setCurrentDockWidget(editorDock);
+    }
   });
 
   QWidget* central = new QWidget();
