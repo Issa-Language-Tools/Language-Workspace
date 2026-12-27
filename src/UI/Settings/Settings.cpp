@@ -35,6 +35,10 @@ Settings::Settings(EntryDefaults* ed, QWidget* parent) : QWidget(parent), m_defa
   stack->addStretch();
 }
 
+void Settings::focusSource() {
+  m_inSource->setFocus();
+}
+
 void Settings::showEvent(QShowEvent* event) {
   QWidget::showEvent(event);
 

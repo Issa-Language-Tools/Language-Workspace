@@ -13,6 +13,7 @@ class Settings : public QWidget {
   Q_OBJECT
 public:
   explicit Settings(EntryDefaults* ed, QWidget* parent = nullptr);
+  void focusSource();
 
 protected:
   void showEvent(QShowEvent* event) override;
